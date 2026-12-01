@@ -6,3 +6,6 @@ outputs/
 assets/
 *.pt
 *.pth
+/scripts/inspect_sam_masks.py
+/scripts/integrate_berry_spheres.py
+/scripts/test_camera_matching.py

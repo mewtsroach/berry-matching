@@ -2,8 +2,6 @@
 
 import gc
 import json
-import subprocess
-import sys
 from contextlib import redirect_stdout
 
 import numpy as np
@@ -261,46 +259,3 @@ def merge_all():
         meshes.append(mesh)
     trimesh.util.concatenate(meshes).export(RESULT / "spheres.ply")
     print('WHOLE VINE RESULT', json.dumps({k: v for k, v in summary.items() if k != 'overlap_pairs'}), flush=True)
-
-
-def export_scene():
-    """reuse a matching usd scene or export spheres aligned with the source reconstruction."""
-    from pxr import Usd, UsdGeom
-
-    target = ROOT / "vine_scene_all_berries.usda"
-    records = json.loads((RESULT / "spheres.json").read_text())
-    if target.exists():
-        stage = Usd.Stage.Open(str(target))
-        for i, row in enumerate(records):
-            prim = stage.GetPrimAtPath(f"/World/Scene/Berries/Colliders/Berry_{i:04d}")
-            if not prim:
-                raise RuntimeError('Existing preview differs from new spheres; use a new preview output path.')
-            sphere = UsdGeom.Sphere(prim)
-            if not np.isclose(sphere.GetRadiusAttr().Get(), row["radius"]) or not np.allclose(
-                prim.GetAttribute("xformOp:translate").Get(), row["centre"]
-            ):
-                raise RuntimeError('Existing preview differs from new spheres; preserve it and choose another output path.')
-        parent = stage.GetPrimAtPath("/World/Scene/Berries/Colliders")
-        if len(parent.GetChildren()) != len(records):
-            raise RuntimeError("Existing preview has a different number of spheres.")
-        print("REUSE SCENE", target, flush=True)
-        return
-    subprocess.run(
-        [
-            sys.executable,
-            "-B",
-            str(ROOT / "scripts/integrate_berry_spheres.py"),
-            "--scene",
-            "/home/fyandun/3dgrut/vine_scene3.usd",
-            "--spheres",
-            str(RESULT / "spheres.json"),
-            "--normalization",
-            str(ROOT / "outputs/spheres/pair236_237_angle_ablation/normalization.npy"),
-            "--cameras",
-            str(ROOT / "outputs/spheres/pair236_237_angle_ablation/splat_cameras.npz"),
-            "--out",
-            str(target),
-        ],
-        check=True,
-    )
-    print("SCENE READY", target, flush=True)
