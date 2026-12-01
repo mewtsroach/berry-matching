@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.tools/
+data/
+outputs/
+assets/
+*.pt
+*.pth
